@@ -22,6 +22,12 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      OSS_ENABLED: ${{ secrets.OSS_ENABLED }}
+      OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+      OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+      OSS_BUCKET: ${{ secrets.OSS_BUCKET }}
+      OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
+      OSS_PREFIX: ${{ secrets.OSS_PREFIX }}
 
     steps:
       - name: Checkout
@@ -93,9 +99,62 @@ jobs:
           files: |
             ${{ steps.asset.outputs.asset_path }}
 
+      - name: Setup Python for OSS upload
+        if: ${{ env.OSS_ENABLED == 'true' && env.OSS_ACCESS_KEY_ID != '' && env.OSS_ACCESS_KEY_SECRET != '' && env.OSS_BUCKET != '' && env.OSS_ENDPOINT != '' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Upload APK to Aliyun OSS
+        if: ${{ env.OSS_ENABLED == 'true' && env.OSS_ACCESS_KEY_ID != '' && env.OSS_ACCESS_KEY_SECRET != '' && env.OSS_BUCKET != '' && env.OSS_ENDPOINT != '' }}
+        id: oss
+        env:
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+          ASSET_PATH: ${{ steps.asset.outputs.asset_path }}
+          ASSET_NAME: ${{ steps.asset.outputs.asset_name }}
+        run: |
+          python -m pip install --quiet oss2
+          python - <<'PY'
+          import os
+          import oss2
+
+          endpoint = os.environ["OSS_ENDPOINT"]
+          bucket_name = os.environ["OSS_BUCKET"]
+          access_key_id = os.environ["OSS_ACCESS_KEY_ID"]
+          access_key_secret = os.environ["OSS_ACCESS_KEY_SECRET"]
+          tag = os.environ["RELEASE_TAG"]
+          asset_path = os.environ["ASSET_PATH"]
+          asset_name = os.environ["ASSET_NAME"]
+          prefix = os.environ.get("OSS_PREFIX", "lyricnotebook/releases").strip("/")
+
+          auth = oss2.Auth(access_key_id, access_key_secret)
+          bucket = oss2.Bucket(auth, endpoint, bucket_name)
+
+          object_key = f"{prefix}/{tag}/{asset_name}"
+          bucket.put_object_from_file(object_key, asset_path)
+          latest_key = f"{prefix}/latest.apk"
+          bucket.put_object_from_file(latest_key, asset_path)
+
+          endpoint_host = endpoint.replace("https://", "").replace("http://", "")
+          version_url = f"https://{bucket_name}.{endpoint_host}/{object_key}"
+          latest_url = f"https://{bucket_name}.{endpoint_host}/{latest_key}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"version_url={version_url}\n")
+            f.write(f"latest_url={latest_url}\n")
+          PY
+
+      - name: OSS upload skipped (not configured)
+        if: ${{ !(env.OSS_ENABLED == 'true' && env.OSS_ACCESS_KEY_ID != '' && env.OSS_ACCESS_KEY_SECRET != '' && env.OSS_BUCKET != '' && env.OSS_ENDPOINT != '') }}
+        run: echo "OSS upload skipped. Configure OSS secrets and set OSS_ENABLED=true to enable."
+
       - name: Publish release links
         run: |
           echo "## Release Published" >> "$GITHUB_STEP_SUMMARY"
           echo "- Tag: \`${{ steps.vars.outputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Release: ${{ steps.release.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Asset: ${{ steps.release.outputs.url }}/download/${{ steps.vars.outputs.tag }}/${{ steps.asset.outputs.asset_name }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${{ steps.oss.outputs.version_url }}" ]; then
+            echo "- OSS Version URL: ${{ steps.oss.outputs.version_url }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "- OSS Latest URL: ${{ steps.oss.outputs.latest_url }}" >> "$GITHUB_STEP_SUMMARY"
+          fi

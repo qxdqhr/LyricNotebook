@@ -28,6 +28,23 @@ base64 -w 0 "/path/to/release.jks"
   3. 使用环境变量注入签名配置并执行 `assembleRelease`
   4. 创建 GitHub Release 并上传 APK 附件
 
+## 可选：阿里云 OSS 同步（默认关闭）
+
+你可以先不配置，工作流会自动跳过 OSS 上传步骤。  
+要启用时，在 Actions Secrets 添加：
+
+- `OSS_ENABLED`：设置为 `true`
+- `OSS_ACCESS_KEY_ID`
+- `OSS_ACCESS_KEY_SECRET`
+- `OSS_BUCKET`（例如 `your-download-bucket`）
+- `OSS_ENDPOINT`（例如 `https://oss-cn-hangzhou.aliyuncs.com`）
+- `OSS_PREFIX`（可选，默认 `lyricnotebook/releases`）
+
+启用后每次发布会额外上传两份：
+
+- 版本文件：`<OSS_PREFIX>/<tag>/lyricnotebook-<tag>.apk`
+- 固定地址：`<OSS_PREFIX>/latest.apk`
+
 ## 安全建议
 
 - 不要将 keystore 或密码提交到仓库。
