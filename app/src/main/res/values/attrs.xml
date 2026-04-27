@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="TagSelectorView">
+        <attr name="tsv_singleSelection" format="boolean" />
+        <attr name="tsv_includeAllOption" format="boolean" />
+        <attr name="tsv_chipSpacingHorizontal" format="dimension" />
+        <attr name="tsv_chipSpacingVertical" format="dimension" />
+        <attr name="tsv_chipSingleLine" format="boolean" />
+        <attr name="tsv_chipStyle" format="reference" />
+    </declare-styleable>
+</resources>

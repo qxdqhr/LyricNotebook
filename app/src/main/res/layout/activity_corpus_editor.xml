@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <EditText
+            android:id="@+id/et_editor_corpus_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/corpus_text_hint"
+            android:inputType="textMultiLine"
+            android:minLines="3" />
+
+        <EditText
+            android:id="@+id/et_editor_corpus_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/corpus_note_hint"
+            android:inputType="textMultiLine"
+            android:minLines="4" />
+
+        <com.qhr.lyricnotebook.ui.TagSelectorView
+            android:id="@+id/tag_selector_corpus_editor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:tsv_chipSpacingHorizontal="8dp"
+            app:tsv_chipSpacingVertical="6dp"
+            app:tsv_includeAllOption="false"
+            app:tsv_singleSelection="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_editor_corpus_save"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/common_save" />
+    </LinearLayout>
+</ScrollView>

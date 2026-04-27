@@ -1,0 +1,37 @@
+*.iml
+.gradle
+/local.properties
+local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizard.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# Android Studio / IntelliJ
+.idea/
+
+# Build outputs
+**/build/
+app/release/
+app/debug/
+outputs/
+
+# Signing and secrets
+keystore/
+*.jks
+*.keystore
+SIGNING_INFO.md
+*.pem
+*.p12
+
+# Logs and temp
+*.log
+tmp/
+temp/
