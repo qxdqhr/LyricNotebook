@@ -2,6 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+def ciStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
+def ciStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def ciKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+def ciKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+def hasCiSigning = ciStoreFile && ciStorePassword && ciKeyAlias && ciKeyPassword
+
 android {
     namespace 'com.qhr.lyricnotebook'
     compileSdk 34
@@ -16,10 +22,24 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasCiSigning) {
+            release {
+                storeFile file(ciStoreFile)
+                storePassword ciStorePassword
+                keyAlias ciKeyAlias
+                keyPassword ciKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasCiSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {
