@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "语义化版本号（例如 v1.2.3），留空则自动生成"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -54,17 +59,43 @@ jobs:
       - name: Resolve release tag
         id: vars
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=manual-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${{ github.event.inputs.version }}" ]; then
+            TAG="${{ github.event.inputs.version }}"
           else
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            TAG="v0.0.${{ github.run_number }}"
           fi
 
+          if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "Invalid version tag: $TAG"
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release asset
+        id: asset
+        run: |
+          APK_PATH="$(ls app/build/outputs/apk/release/*.apk | head -n 1)"
+          ASSET_NAME="lyricnotebook-${{ steps.vars.outputs.tag }}.apk"
+          cp "$APK_PATH" "$RUNNER_TEMP/$ASSET_NAME"
+          echo "asset_path=$RUNNER_TEMP/$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
+        id: release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.vars.outputs.tag }}
           name: Release ${{ steps.vars.outputs.tag }}
           generate_release_notes: true
           files: |
-            app/build/outputs/apk/release/*.apk
+            ${{ steps.asset.outputs.asset_path }}
+
+      - name: Publish release links
+        run: |
+          echo "## Release Published" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tag: \`${{ steps.vars.outputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Release: ${{ steps.release.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Asset: ${{ steps.release.outputs.url }}/download/${{ steps.vars.outputs.tag }}/${{ steps.asset.outputs.asset_name }}" >> "$GITHUB_STEP_SUMMARY"
